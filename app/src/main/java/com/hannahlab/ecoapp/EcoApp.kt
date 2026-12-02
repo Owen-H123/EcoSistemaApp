@@ -5,6 +5,8 @@ import android.content.Context
 import com.hannahlab.ecoapp.data.auth.AuthRepository
 import com.hannahlab.ecoapp.data.local.AppDatabase
 import com.hannahlab.ecoapp.data.local.SeedData
+import com.hannahlab.ecoapp.data.remote.RestRepository
+import com.hannahlab.ecoapp.data.remote.ServicioRest
 import com.hannahlab.ecoapp.data.repository.RegistrosRepository
 import com.hannahlab.ecoapp.data.repository.TrabajadoresRepository
 import com.hannahlab.ecoapp.data.session.SessionManager
@@ -21,6 +23,8 @@ class EcoApp : Application() {
     val registros: RegistrosRepository by lazy {
         RegistrosRepository(database.usuarioDao(), database.registroHorasDao(), trabajadores)
     }
+
+    val rest: RestRepository by lazy { RestRepository(ServicioRest.api) }
 
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 

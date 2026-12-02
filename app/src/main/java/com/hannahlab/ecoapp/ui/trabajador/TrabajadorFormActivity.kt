@@ -3,27 +3,28 @@ package com.hannahlab.ecoapp.ui.trabajador
 import android.os.Bundle
 import android.util.Patterns
 import android.widget.Toast
+import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
-import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.hannahlab.ecoapp.R
 import com.hannahlab.ecoapp.data.local.entity.Usuario
 import com.hannahlab.ecoapp.databinding.ActivityTrabajadorFormBinding
-import com.hannahlab.ecoapp.ecoApp
-import com.hannahlab.ecoapp.ui.acceso.mensajeDeDatos
-import kotlinx.coroutines.CancellationException
+import com.hannahlab.ecoapp.ui.Estado
 import kotlinx.coroutines.launch
 
 /** Alta de un developer con su cuenta y su ficha. Solo el admin entra aquí. */
 class TrabajadorFormActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityTrabajadorFormBinding
+    private val viewModel: TrabajadorViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (!ecoApp.session.esAdmin) {
+        if (!viewModel.esAdmin) {
             finish()
             return
         }
@@ -34,6 +35,31 @@ class TrabajadorFormActivity : AppCompatActivity() {
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
 
         binding.btnGuardar.setOnClickListener { guardar() }
+
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.alta.collect(::mostrar) }
+        }
+    }
+
+    private fun mostrar(estado: Estado<Unit>) {
+        binding.btnGuardar.isEnabled = estado !is Estado.Cargando
+        when (estado) {
+            is Estado.Exito -> {
+                viewModel.consumirAlta()
+                Toast.makeText(this, R.string.trabajador_creado, Toast.LENGTH_SHORT).show()
+                finish()
+            }
+            is Estado.Error -> {
+                viewModel.consumirAlta()
+                // El correo puede estar ocupado por una cuenta o por una ficha sin cuenta
+                if (estado.mensaje == R.string.error_correo_duplicado) {
+                    binding.tilCorreo.error = getString(estado.mensaje)
+                } else {
+                    Toast.makeText(this, estado.mensaje, Toast.LENGTH_LONG).show()
+                }
+            }
+            else -> Unit
+        }
     }
 
     private fun guardar() {
@@ -70,23 +96,7 @@ class TrabajadorFormActivity : AppCompatActivity() {
             tarifaHora = tarifa!!,
             metaHoras = meta!!,
         )
-
-        binding.btnGuardar.isEnabled = false
-        lifecycleScope.launch {
-            try {
-                ecoApp.trabajadores.crear(nuevo, contrasena)
-                Toast.makeText(this@TrabajadorFormActivity, R.string.trabajador_creado, Toast.LENGTH_SHORT).show()
-                finish()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: FirebaseAuthUserCollisionException) {
-                binding.btnGuardar.isEnabled = true
-                binding.tilCorreo.error = getString(R.string.error_correo_duplicado)
-            } catch (e: Exception) {
-                binding.btnGuardar.isEnabled = true
-                Toast.makeText(this@TrabajadorFormActivity, mensajeDeDatos(e), Toast.LENGTH_LONG).show()
-            }
-        }
+        viewModel.crear(nuevo, contrasena)
     }
 
     private fun texto(campo: TextInputEditText) = campo.text?.toString()?.trim().orEmpty()

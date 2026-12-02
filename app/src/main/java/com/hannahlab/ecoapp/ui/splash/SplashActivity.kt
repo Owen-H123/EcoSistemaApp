@@ -5,9 +5,10 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import com.hannahlab.ecoapp.databinding.ActivitySplashBinding
-import com.hannahlab.ecoapp.ecoApp
+import com.hannahlab.ecoapp.ui.acceso.AuthViewModel
 import com.hannahlab.ecoapp.ui.acceso.LoginActivity
 import com.hannahlab.ecoapp.ui.main.MainActivity
 
@@ -15,13 +16,14 @@ import com.hannahlab.ecoapp.ui.main.MainActivity
 class SplashActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivitySplashBinding
+    private val viewModel: AuthViewModel by viewModels()
     private val handler = Handler(Looper.getMainLooper())
     private val continuar = Runnable {
         // Con sesión iniciada entra directo a la app; si no, pide iniciar sesión
-        val destino = if (ecoApp.auth.haySesion) {
+        val destino = if (viewModel.haySesion) {
             MainActivity::class.java
         } else {
-            ecoApp.auth.cerrarSesion() // descarta restos de una sesión incompleta
+            viewModel.cerrarSesion() // descarta restos de una sesión incompleta
             LoginActivity::class.java
         }
         startActivity(Intent(this, destino))

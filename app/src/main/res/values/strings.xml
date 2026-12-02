@@ -197,6 +197,11 @@
     <string name="horas_completada">Actividad completada</string>
     <string name="horas_guardadas">Horas registradas</string>
     <string name="error_horas">Ingresa entre 0 y 24 horas</string>
+    <string name="error_servicio">El servicio de tipo de cambio no respondió. Inténtalo más tarde</string>
+    <string name="cambio_consultando">Consultando tipo de cambio…</string>
+    <string name="cambio_equivalente">≈ US$ %1$s</string>
+    <string name="cambio_detalle">T.C. S/ %1$s por US$ · ExchangeRate-API</string>
+    <string name="cambio_reintentar">Reintentar</string>
     <string name="aviso_pendiente">Sin conexión. Se enviará cuando vuelva internet</string>
     <string name="error_permiso">No tienes permiso para esta acción</string>
     <string name="contacto_sin_app">No hay una app instalada para abrir esto</string>

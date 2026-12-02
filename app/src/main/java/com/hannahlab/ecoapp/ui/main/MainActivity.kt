@@ -3,12 +3,13 @@ package com.hannahlab.ecoapp.ui.main
 import android.os.Bundle
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.ActionBarDrawerToggle
+import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.GravityCompat
 import androidx.fragment.app.Fragment
 import com.hannahlab.ecoapp.R
 import com.hannahlab.ecoapp.databinding.ActivityMainBinding
-import com.hannahlab.ecoapp.ecoApp
+import com.hannahlab.ecoapp.ui.acceso.AuthViewModel
 import com.hannahlab.ecoapp.ui.acceso.LoginActivity
 import com.hannahlab.ecoapp.ui.acceso.abrirComoInicio
 import com.hannahlab.ecoapp.ui.main.fragments.ContactosFragment
@@ -18,11 +19,13 @@ import com.hannahlab.ecoapp.ui.main.fragments.NosotrosFragment
 
 class MainActivity : AppCompatActivity() {
 
+    private val authViewModel: AuthViewModel by viewModels()
+
     private lateinit var binding: ActivityMainBinding
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (!ecoApp.auth.haySesion) {
+        if (!authViewModel.haySesion) {
             abrirComoInicio(LoginActivity::class.java)
             finish()
             return
@@ -85,7 +88,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun cerrarSesion() {
-        ecoApp.auth.cerrarSesion()
+        authViewModel.cerrarSesion()
         abrirComoInicio(LoginActivity::class.java)
     }
 

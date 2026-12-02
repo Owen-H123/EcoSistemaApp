@@ -23,6 +23,9 @@ import kotlinx.coroutines.withTimeoutOrNull
 /** El servidor no respondió a tiempo. */
 class SinRespuestaException : Exception()
 
+/** Ya hay un trabajador con ese correo. */
+class FichaExistenteException : Exception()
+
 /**
  * Ficha de cada trabajador (cargo, tarifa y meta) en Firestore: `trabajadores/{correo}`.
  * Firestore manda y Room guarda una copia, que es la que leen las pantallas del panel.
@@ -32,6 +35,14 @@ class TrabajadoresRepository(
     private val usuarioDao: UsuarioDao,
 ) {
     private val fichas by lazy { FirebaseFirestore.getInstance().collection(COLECCION) }
+
+    /** Usuario local en vivo; es la copia en Room que leen las pantallas. */
+    fun observarUsuario(id: Long): Flow<Usuario?> = usuarioDao.observeById(id)
+
+    /** Trabajadores activos en vivo, desde la copia en Room. */
+    fun observarActivos(): Flow<List<Usuario>> = usuarioDao.observeActivos()
+
+    suspend fun buscar(id: Long): Usuario? = usuarioDao.findById(id)
 
     /** Crea la ficha propia si todavía no existe. Un trabajador siempre nace sin tarifa. */
     suspend fun asegurarFicha(usuario: Usuario) {
@@ -73,17 +84,18 @@ class TrabajadoresRepository(
 
     /**
      * Alta de un trabajador (solo admin): crea su cuenta y su ficha.
+     * Un correo que ya tiene ficha se rechaza, aunque todavía no tenga cuenta.
      * La cuenta se crea en una segunda instancia de Firebase para no cerrar la sesión del admin.
      */
     suspend fun crear(nuevo: Usuario, contrasena: String) {
+        exigirCorreoSinFicha(nuevo.correo)
         val auth = authDeAltas()
         try {
             val cuenta = checkNotNull(auth.createUserWithEmailAndPassword(nuevo.correo, contrasena).esperar().user)
             try {
                 val cambios = UserProfileChangeRequest.Builder().setDisplayName(nuevo.nombre).build()
                 cuenta.updateProfile(cambios).esperar()
-                withTimeoutOrNull(ESPERA_MS) { fichas.document(nuevo.correo).set(nuevo.aFicha()).esperar(); true }
-                    ?: throw SinRespuestaException()
+                crearFicha(nuevo)
             } catch (e: Exception) {
                 // Sin ficha, la cuenta se elimina para que el alta se pueda repetir
                 withContext(NonCancellable) {
@@ -95,6 +107,27 @@ class TrabajadoresRepository(
         } finally {
             auth.signOut()
         }
+    }
+
+    /** Se consulta al servidor: la copia local puede no conocer una ficha creada desde otro equipo. */
+    private suspend fun exigirCorreoSinFicha(correo: String) {
+        val ficha = withTimeoutOrNull(ESPERA_MS) { fichas.document(correo).get(Source.SERVER).esperar() }
+            ?: throw SinRespuestaException()
+        if (ficha.exists()) throw FichaExistenteException()
+    }
+
+    /**
+     * Escribe la ficha solo si el correo sigue libre. Se usa una transacción porque no deja
+     * escrituras en cola: sin conexión falla, y no hay envío posterior que pise otros datos.
+     */
+    private suspend fun crearFicha(nuevo: Usuario) {
+        val referencia = fichas.document(nuevo.correo)
+        val creada = referencia.firestore.runTransaction { transaccion ->
+            val libre = !transaccion.get(referencia).exists()
+            if (libre) transaccion.set(referencia, nuevo.aFicha())
+            libre
+        }.esperar()
+        if (!creada) throw FichaExistenteException()
     }
 
     private fun authDeAltas(): FirebaseAuth {
