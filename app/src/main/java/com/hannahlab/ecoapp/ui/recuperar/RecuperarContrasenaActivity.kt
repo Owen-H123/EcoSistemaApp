@@ -4,18 +4,21 @@ import android.os.Bundle
 import android.util.Patterns
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.activity.viewModels
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.hannahlab.ecoapp.R
 import com.hannahlab.ecoapp.databinding.ActivityRecuperarContrasenaBinding
-import com.hannahlab.ecoapp.ecoApp
-import com.hannahlab.ecoapp.ui.acceso.mensajeDeError
-import kotlinx.coroutines.CancellationException
+import com.hannahlab.ecoapp.ui.Estado
+import com.hannahlab.ecoapp.ui.acceso.AuthViewModel
 import kotlinx.coroutines.launch
 
 /** Pide a Firebase que envíe el correo para restablecer la contraseña. */
 class RecuperarContrasenaActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityRecuperarContrasenaBinding
+    private val viewModel: AuthViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -29,24 +32,28 @@ class RecuperarContrasenaActivity : AppCompatActivity() {
                 !Patterns.EMAIL_ADDRESS.matcher(correo).matches() -> getString(R.string.error_correo)
                 else -> null
             }
-            if (binding.tilCorreo.error == null) enviar(correo)
+            if (binding.tilCorreo.error == null) viewModel.enviarRecuperacion(correo)
         }
         binding.tvVolver.setOnClickListener { finish() }
+
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.estado.collect(::mostrar) }
+        }
     }
 
-    private fun enviar(correo: String) {
-        binding.btnSiguiente.isEnabled = false
-        lifecycleScope.launch {
-            try {
-                ecoApp.auth.enviarRecuperacion(correo)
-                Toast.makeText(this@RecuperarContrasenaActivity, R.string.recuperar_enviado, Toast.LENGTH_LONG).show()
+    private fun mostrar(estado: Estado<Unit>) {
+        binding.btnSiguiente.isEnabled = estado !is Estado.Cargando
+        when (estado) {
+            is Estado.Exito -> {
+                viewModel.consumir()
+                Toast.makeText(this, R.string.recuperar_enviado, Toast.LENGTH_LONG).show()
                 finish()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                binding.btnSiguiente.isEnabled = true
-                Toast.makeText(this@RecuperarContrasenaActivity, mensajeDeError(e), Toast.LENGTH_LONG).show()
             }
+            is Estado.Error -> {
+                viewModel.consumir()
+                Toast.makeText(this, estado.mensaje, Toast.LENGTH_LONG).show()
+            }
+            else -> Unit
         }
     }
 }

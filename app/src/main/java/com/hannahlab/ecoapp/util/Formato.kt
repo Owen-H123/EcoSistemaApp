@@ -7,6 +7,9 @@ object Formato {
 
     fun soles(monto: Double): String = moneda.format(monto)
 
+    /** Monto en dólares con separador de miles, sin símbolo (el texto ya lleva "US$"). */
+    fun dolares(monto: Double): String = String.format(java.util.Locale.US, "%,.2f", monto)
+
     fun horas(horas: Double): String = String.format(Fechas.LOCALE, "%.1f h", horas)
 }
 

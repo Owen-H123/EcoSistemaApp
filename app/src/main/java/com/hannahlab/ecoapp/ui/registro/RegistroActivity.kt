@@ -5,21 +5,24 @@ import android.util.Patterns
 import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
+import androidx.activity.viewModels
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.material.textfield.TextInputLayout
 import com.hannahlab.ecoapp.R
 import com.hannahlab.ecoapp.databinding.ActivityRegistroBinding
-import com.hannahlab.ecoapp.ecoApp
+import com.hannahlab.ecoapp.ui.Estado
+import com.hannahlab.ecoapp.ui.acceso.AuthViewModel
 import com.hannahlab.ecoapp.ui.acceso.abrirComoInicio
-import com.hannahlab.ecoapp.ui.acceso.mensajeDeError
 import com.hannahlab.ecoapp.ui.main.MainActivity
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /** Crea una cuenta nueva y entra a la app. */
 class RegistroActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityRegistroBinding
+    private val viewModel: AuthViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -28,6 +31,26 @@ class RegistroActivity : AppCompatActivity() {
 
         binding.btnCrearCuenta.setOnClickListener { registrar() }
         binding.tvYaTengoCuenta.setOnClickListener { finish() }
+
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.estado.collect(::mostrar) }
+        }
+    }
+
+    private fun mostrar(estado: Estado<Unit>) {
+        binding.btnCrearCuenta.isEnabled = estado !is Estado.Cargando
+        when (estado) {
+            is Estado.Exito -> {
+                viewModel.consumir()
+                Toast.makeText(this, R.string.registro_creado, Toast.LENGTH_SHORT).show()
+                abrirComoInicio(MainActivity::class.java)
+            }
+            is Estado.Error -> {
+                viewModel.consumir()
+                Toast.makeText(this, estado.mensaje, Toast.LENGTH_LONG).show()
+            }
+            else -> Unit
+        }
     }
 
     private fun registrar() {
@@ -57,19 +80,7 @@ class RegistroActivity : AppCompatActivity() {
         ).all { it }
         if (!valido) return
 
-        binding.btnCrearCuenta.isEnabled = false
-        lifecycleScope.launch {
-            try {
-                ecoApp.auth.registrar(nombre, correo, contrasena)
-                Toast.makeText(this@RegistroActivity, R.string.registro_creado, Toast.LENGTH_SHORT).show()
-                abrirComoInicio(MainActivity::class.java)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                binding.btnCrearCuenta.isEnabled = true
-                Toast.makeText(this@RegistroActivity, mensajeDeError(e), Toast.LENGTH_LONG).show()
-            }
-        }
+        viewModel.registrar(nombre, correo, contrasena)
     }
 
     private fun validar(campo: TextInputLayout, @StringRes error: Int?): Boolean {

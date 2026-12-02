@@ -6,13 +6,13 @@ import android.content.Intent
 import android.location.Geocoder
 import android.net.Uri
 import android.os.Bundle
-import android.util.Log
 import android.util.Patterns
 import android.view.View
 import android.widget.Toast
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -27,14 +27,10 @@ import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import com.hannahlab.ecoapp.R
 import com.hannahlab.ecoapp.data.local.entity.MensajeContacto
-import com.hannahlab.ecoapp.data.repository.ContactoRepository
-import com.hannahlab.ecoapp.data.repository.FirestoreContactoRepository
 import com.hannahlab.ecoapp.databinding.FragmentContactosBinding
 import com.hannahlab.ecoapp.databinding.ItemDatoContactoBinding
-import com.hannahlab.ecoapp.ui.acceso.mensajeDeDatos
-import kotlinx.coroutines.CancellationException
+import com.hannahlab.ecoapp.ui.Estado
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
@@ -44,6 +40,7 @@ class ContactosFragment : Fragment(R.layout.fragment_contactos) {
 
     private var _binding: FragmentContactosBinding? = null
     private val binding get() = _binding!!
+    private val viewModel: ContactoViewModel by viewModels()
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -62,11 +59,9 @@ class ContactosFragment : Fragment(R.layout.fragment_contactos) {
 
         mostrarMapa()
 
-        val repositorio: ContactoRepository = FirestoreContactoRepository()
-
         binding.btnEnviar.setOnClickListener {
             val mensaje = leerFormulario() ?: return@setOnClickListener
-            enviar(repositorio, mensaje)
+            viewModel.enviar(mensaje)
         }
         binding.btnEnviarCorreo.setOnClickListener {
             val mensaje = leerFormulario() ?: return@setOnClickListener
@@ -86,30 +81,30 @@ class ContactosFragment : Fragment(R.layout.fragment_contactos) {
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                repositorio.contarEnviados()
-                    // Es solo un dato informativo: si no se puede leer, no se muestra
-                    .catch { Log.w("Contactos", "No se pudo contar los mensajes", it) }
-                    .collect { cantidad ->
-                        binding.tvRegistrados.text = getString(R.string.contacto_registrados, cantidad)
+                launch { viewModel.envio.collect(::mostrarEnvio) }
+                launch {
+                    viewModel.enviados.collect { cantidad ->
+                        if (cantidad != null) binding.tvRegistrados.text = getString(R.string.contacto_registrados, cantidad)
                     }
+                }
             }
         }
     }
 
-    private fun enviar(repositorio: ContactoRepository, mensaje: MensajeContacto) {
-        binding.btnEnviar.isEnabled = false
-        viewLifecycleOwner.lifecycleScope.launch {
-            try {
-                val confirmado = repositorio.enviar(mensaje)
-                val aviso = if (confirmado) R.string.contacto_guardado else R.string.aviso_pendiente
+    private fun mostrarEnvio(estado: Estado<Boolean>) {
+        binding.btnEnviar.isEnabled = estado !is Estado.Cargando
+        when (estado) {
+            is Estado.Exito -> {
+                viewModel.consumir()
+                val aviso = if (estado.dato) R.string.contacto_guardado else R.string.aviso_pendiente
                 Toast.makeText(requireContext(), aviso, Toast.LENGTH_SHORT).show()
                 limpiarFormulario()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Toast.makeText(requireContext(), mensajeDeDatos(e), Toast.LENGTH_LONG).show()
             }
-            binding.btnEnviar.isEnabled = true
+            is Estado.Error -> {
+                viewModel.consumir()
+                Toast.makeText(requireContext(), estado.mensaje, Toast.LENGTH_LONG).show()
+            }
+            else -> Unit
         }
     }
 

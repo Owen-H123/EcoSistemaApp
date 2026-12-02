@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/eco_negro"
@@ -37,6 +38,40 @@
                 style="@style/ValorPanel"
                 android:textColor="@color/eco_lima"
                 android:textSize="28sp" />
+
+            <TextView
+                android:id="@+id/tv_cambio"
+                style="@style/TextoParrafo"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:textColor="@color/blanco" />
+
+            <TextView
+                android:id="@+id/tv_cambio_detalle"
+                style="@style/TextoParrafo"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/eco_texto_claro" />
+
+            <com.google.android.material.progressindicator.LinearProgressIndicator
+                android:id="@+id/progress_cambio"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:indeterminate="true"
+                android:visibility="gone"
+                app:indicatorColor="@color/eco_lima"
+                app:trackColor="@color/eco_gris_oscuro" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_reintentar_cambio"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/cambio_reintentar"
+                android:textColor="@color/eco_lima"
+                android:visibility="gone" />
         </LinearLayout>
 
         <LinearLayout

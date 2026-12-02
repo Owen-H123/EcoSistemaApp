@@ -6,52 +6,62 @@ import android.util.Patterns
 import android.view.View
 import android.widget.Toast
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.viewModels
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.hannahlab.ecoapp.R
 import com.hannahlab.ecoapp.databinding.FragmentLoginBinding
-import com.hannahlab.ecoapp.ecoApp
+import com.hannahlab.ecoapp.ui.Estado
+import com.hannahlab.ecoapp.ui.acceso.AuthViewModel
 import com.hannahlab.ecoapp.ui.acceso.abrirComoInicio
-import com.hannahlab.ecoapp.ui.acceso.mensajeDeError
 import com.hannahlab.ecoapp.ui.main.MainActivity
 import com.hannahlab.ecoapp.ui.recuperar.RecuperarContrasenaActivity
 import com.hannahlab.ecoapp.ui.registro.RegistroActivity
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 class LoginFragment : Fragment(R.layout.fragment_login) {
 
     private var _binding: FragmentLoginBinding? = null
     private val binding get() = _binding!!
+    private val viewModel: AuthViewModel by viewModels()
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentLoginBinding.bind(view)
 
-        binding.btnIngresar.setOnClickListener { if (isFormValid()) iniciarSesion() }
+        binding.btnIngresar.setOnClickListener {
+            if (isFormValid()) {
+                val correo = binding.etCorreo.text.toString().trim().lowercase()
+                viewModel.iniciarSesion(correo, binding.etContrasena.text.toString())
+            }
+        }
         binding.btnRegistrarse.setOnClickListener {
             startActivity(Intent(requireContext(), RegistroActivity::class.java))
         }
         binding.tvOlvide.setOnClickListener {
             startActivity(Intent(requireContext(), RecuperarContrasenaActivity::class.java))
         }
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.estado.collect(::mostrar)
+            }
+        }
     }
 
-    private fun iniciarSesion() {
-        val auth = requireContext().ecoApp.auth
-        val correo = binding.etCorreo.text.toString().trim().lowercase()
-        val contrasena = binding.etContrasena.text.toString()
-
-        binding.btnIngresar.isEnabled = false
-        viewLifecycleOwner.lifecycleScope.launch {
-            try {
-                auth.iniciarSesion(correo, contrasena)
+    private fun mostrar(estado: Estado<Unit>) {
+        binding.btnIngresar.isEnabled = estado !is Estado.Cargando
+        when (estado) {
+            is Estado.Exito -> {
+                viewModel.consumir()
                 requireContext().abrirComoInicio(MainActivity::class.java)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                binding.btnIngresar.isEnabled = true
-                Toast.makeText(requireContext(), mensajeDeError(e), Toast.LENGTH_LONG).show()
             }
+            is Estado.Error -> {
+                viewModel.consumir()
+                Toast.makeText(requireContext(), estado.mensaje, Toast.LENGTH_LONG).show()
+            }
+            else -> Unit
         }
     }
 

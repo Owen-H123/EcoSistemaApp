@@ -15,7 +15,10 @@ import com.google.firebase.firestore.FirebaseFirestoreException
 import com.hannahlab.ecoapp.R
 import com.hannahlab.ecoapp.data.auth.CuentaInactivaException
 import com.hannahlab.ecoapp.data.auth.PerfilNoDisponibleException
+import com.hannahlab.ecoapp.data.remote.TasaNoDisponibleException
 import com.hannahlab.ecoapp.data.repository.SinRespuestaException
+import retrofit2.HttpException
+import java.io.IOException
 
 /** Abre una pantalla borrando las anteriores, para que "atrás" no regrese al login ni a una sesión cerrada. */
 fun Context.abrirComoInicio(destino: Class<out Activity>) {
@@ -27,10 +30,10 @@ fun Context.abrirComoInicio(destino: Class<out Activity>) {
 fun mensajeDeDatos(error: Exception): Int {
     if (error !is FirebaseFirestoreException) return mensajeDeError(error)
     Log.w("Datos", "Error de Firestore", error)
-    return if (error.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) {
-        R.string.error_permiso
-    } else {
-        R.string.error_general
+    return when (error.code) {
+        FirebaseFirestoreException.Code.PERMISSION_DENIED -> R.string.error_permiso
+        FirebaseFirestoreException.Code.UNAVAILABLE -> R.string.error_conexion
+        else -> R.string.error_general
     }
 }
 
@@ -50,6 +53,9 @@ fun mensajeDeError(error: Exception): Int {
         is PerfilNoDisponibleException,
         is FirebaseFirestoreException -> R.string.error_perfil
         is CuentaInactivaException -> R.string.error_cuenta_inactiva
+        // Servicio REST: sin red o tiempo agotado, y respuestas con error o sin la tasa pedida
+        is IOException -> R.string.error_conexion
+        is HttpException, is TasaNoDisponibleException -> R.string.error_servicio
         else -> R.string.error_general
     }
 }

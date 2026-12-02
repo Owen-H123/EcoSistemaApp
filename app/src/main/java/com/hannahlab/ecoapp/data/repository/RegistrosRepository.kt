@@ -32,6 +32,16 @@ class RegistrosRepository(
     private val firestore by lazy { FirebaseFirestore.getInstance() }
     private val registros by lazy { firestore.collection(COLECCION) }
 
+    /** Registros con el nombre de su trabajador en un rango de fechas; `usuarioId` nulo = todo el equipo. */
+    fun observarDetalle(usuarioId: Long?, desde: Long, hasta: Long) = registroDao.observeDetalle(usuarioId, desde, hasta)
+
+    /** Horas de cada trabajador en un rango de fechas. */
+    fun observarHorasPorUsuario(desde: Long, hasta: Long) = registroDao.observeHorasPorUsuario(desde, hasta)
+
+    /** Horas de un trabajador en un rango de fechas. */
+    fun observarHorasUsuario(usuarioId: Long, desde: Long, hasta: Long) =
+        registroDao.observeHorasUsuario(usuarioId, desde, hasta)
+
     /** Deja listos los datos al abrir el panel. Si falla, la sincronización igual continúa. */
     suspend fun preparar(usuarioId: Long) {
         trabajadores.preparar(usuarioId)
