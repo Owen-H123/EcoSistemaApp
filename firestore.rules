@@ -37,6 +37,19 @@ service cloud.firestore {
         && registro.completada is bool;
     }
 
+    function mensajeValido() {
+      let mensaje = request.resource.data;
+      return mensaje.keys().hasOnly(['nombre', 'correo', 'telefono', 'asunto', 'mensaje', 'uid', 'creadoEn'])
+        && mensaje.keys().hasAll(['nombre', 'correo', 'telefono', 'asunto', 'mensaje', 'creadoEn'])
+        && mensaje.nombre is string && mensaje.nombre.size() > 0 && mensaje.nombre.size() <= 100
+        && mensaje.correo is string && mensaje.correo.size() <= 200
+        && mensaje.correo.matches('[^@ ]+@[^@ ]+[.][^@ ]+')
+        && mensaje.telefono is string && mensaje.telefono.size() <= 30
+        && mensaje.asunto is string && mensaje.asunto.size() > 0 && mensaje.asunto.size() <= 150
+        && mensaje.mensaje is string && mensaje.mensaje.size() >= 10 && mensaje.mensaje.size() <= 5000
+        && mensaje.creadoEn == request.time;
+    }
+
     // Perfil de cada cuenta: solo su dueño lo lee y lo crea.
     // El rol siempre nace como trabajador; el de administrador se asigna desde la consola.
     match /usuarios/{uid} {
@@ -77,20 +90,14 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
-    // Formulario de contacto: cada cuenta envía y ve sus mensajes; el admin ve todos.
+    // Formulario de contacto: lo puede enviar cualquier persona, tenga o no cuenta.
+    // Si trae `uid` (sesión iniciada), cada cuenta ve sus mensajes; el admin ve todos.
     match /mensajes/{id} {
       allow read: if haySesion() && (resource.data.uid == request.auth.uid || esAdmin());
 
-      allow create: if haySesion()
-        && request.resource.data.uid == request.auth.uid
-        && request.resource.data.keys().hasOnly(
-             ['nombre', 'correo', 'telefono', 'asunto', 'mensaje', 'uid', 'creadoEn'])
-        && request.resource.data.nombre is string
-        && request.resource.data.correo is string
-        && request.resource.data.asunto is string
-        && request.resource.data.mensaje is string
-        && request.resource.data.mensaje.size() >= 10
-        && request.resource.data.mensaje.size() <= 5000;
+      allow create: if mensajeValido()
+        && (!('uid' in request.resource.data)
+          || (haySesion() && request.resource.data.uid == request.auth.uid));
 
       allow update, delete: if false;
     }

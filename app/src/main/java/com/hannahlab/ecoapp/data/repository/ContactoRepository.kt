@@ -8,13 +8,14 @@ import com.hannahlab.ecoapp.data.local.entity.MensajeContacto
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.withTimeoutOrNull
 
 interface ContactoRepository {
     /** Devuelve false si el mensaje quedó pendiente de enviarse por falta de conexión. */
     suspend fun enviar(mensaje: MensajeContacto): Boolean
 
-    /** Cantidad de mensajes enviados por la cuenta actual. */
+    /** Cantidad de mensajes enviados por la cuenta actual; sin sesión no emite nada. */
     fun contarEnviados(): Flow<Int>
 }
 
@@ -22,29 +23,33 @@ interface ContactoRepository {
 class FirestoreContactoRepository : ContactoRepository {
 
     private val mensajes = FirebaseFirestore.getInstance().collection("mensajes")
-    private val uid: String
-        get() = checkNotNull(FirebaseAuth.getInstance().currentUser).uid
+
+    /** Cuenta que escribe, o nulo si el mensaje lo envía alguien sin sesión iniciada. */
+    private val uid: String?
+        get() = FirebaseAuth.getInstance().currentUser?.uid
 
     override suspend fun enviar(mensaje: MensajeContacto): Boolean {
-        val tarea = mensajes.add(
-            mapOf(
-                "nombre" to mensaje.nombre,
-                "correo" to mensaje.correo,
-                "telefono" to mensaje.telefono,
-                "asunto" to mensaje.asunto,
-                "mensaje" to mensaje.mensaje,
-                "uid" to uid,
-                "creadoEn" to FieldValue.serverTimestamp(),
-            ),
+        val datos = mutableMapOf<String, Any>(
+            "nombre" to mensaje.nombre,
+            "correo" to mensaje.correo,
+            "telefono" to mensaje.telefono,
+            "asunto" to mensaje.asunto,
+            "mensaje" to mensaje.mensaje,
+            "creadoEn" to FieldValue.serverTimestamp(),
         )
+        uid?.let { datos["uid"] = it }
+        val tarea = mensajes.add(datos)
         return withTimeoutOrNull(ESPERA_MS) { tarea.esperar(); true } ?: false
     }
 
-    override fun contarEnviados(): Flow<Int> = callbackFlow {
-        val oyente = mensajes.whereEqualTo("uid", uid).addSnapshotListener { consulta, error ->
-            if (error != null) close(error) else trySend(consulta?.size() ?: 0)
+    override fun contarEnviados(): Flow<Int> {
+        val cuenta = uid ?: return emptyFlow()
+        return callbackFlow {
+            val oyente = mensajes.whereEqualTo("uid", cuenta).addSnapshotListener { consulta, error ->
+                if (error != null) close(error) else trySend(consulta?.size() ?: 0)
+            }
+            awaitClose { oyente.remove() }
         }
-        awaitClose { oyente.remove() }
     }
 
     private companion object {

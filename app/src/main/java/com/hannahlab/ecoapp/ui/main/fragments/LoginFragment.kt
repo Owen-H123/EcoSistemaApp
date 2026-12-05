@@ -14,6 +14,7 @@ import com.hannahlab.ecoapp.R
 import com.hannahlab.ecoapp.databinding.FragmentLoginBinding
 import com.hannahlab.ecoapp.ui.Estado
 import com.hannahlab.ecoapp.ui.acceso.AuthViewModel
+import com.hannahlab.ecoapp.ui.acceso.ContactoPublicoActivity
 import com.hannahlab.ecoapp.ui.acceso.abrirComoInicio
 import com.hannahlab.ecoapp.ui.main.MainActivity
 import com.hannahlab.ecoapp.ui.recuperar.RecuperarContrasenaActivity
@@ -41,6 +42,9 @@ class LoginFragment : Fragment(R.layout.fragment_login) {
         }
         binding.tvOlvide.setOnClickListener {
             startActivity(Intent(requireContext(), RecuperarContrasenaActivity::class.java))
+        }
+        binding.tvContactanos.setOnClickListener {
+            startActivity(Intent(requireContext(), ContactoPublicoActivity::class.java))
         }
 
         viewLifecycleOwner.lifecycleScope.launch {
