@@ -10,6 +10,7 @@ Aplicación Android nativa en **Kotlin** para **Hannah Lab**, empresa peruana de
 
 - **Splash** de 5 segundos con la marca.
 - **Login**, **registro** y **recuperar contraseña** con Firebase Authentication. La sesión queda iniciada hasta que se cierre.
+- **Contáctanos** desde el Login, para quien no tiene cuenta: los mensajes llegan a la colección `mensajes` de Firestore.
 
 **Menú lateral** (con la sesión iniciada)
 
@@ -61,6 +62,10 @@ También desde la terminal, con un emulador abierto:
 
 1. En **Authentication → Método de acceso**, habilitar **Correo electrónico/contraseña**.
 2. En **Firestore Database → Reglas**, pegar el contenido de [`firestore.rules`](firestore.rules) y publicar. Sin las reglas no se puede iniciar sesión.
+
+## Mensajes de contacto
+
+Los mensajes del formulario se leen en Firebase: **Firestore Database → Datos → `mensajes`**. Los que envía una persona con la sesión iniciada traen su `uid`; los de quien no tiene cuenta no. Las reglas validan los campos, pero no impiden el spam: para eso haría falta Firebase App Check.
 
 ## Cuentas
 

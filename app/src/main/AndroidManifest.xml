@@ -35,6 +35,13 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name=".ui.acceso.ContactoPublicoActivity"
+            android:exported="false"
+            android:parentActivityName=".ui.acceso.LoginActivity"
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".ui.registro.RegistroActivity"
             android:exported="false"
             android:screenOrientation="portrait"

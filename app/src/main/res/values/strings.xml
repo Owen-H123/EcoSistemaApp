@@ -23,6 +23,7 @@
     <string name="login_ingresar">Ingresar</string>
     <string name="login_registrarse">Registrarse</string>
     <string name="login_olvide">¿Olvidaste tu contraseña?</string>
+    <string name="login_contactanos">Contáctanos</string>
     <string name="login_error">Correo o contraseña incorrectos</string>
     <string name="registro_titulo">Regístrate</string>
     <string name="registro_repetir">Repetir contraseña</string>
