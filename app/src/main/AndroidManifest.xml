@@ -78,6 +78,12 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name=".ui.mensajes.MensajesActivity"
+            android:exported="false"
+            android:parentActivityName=".ui.panel.PanelActivity"
+            android:screenOrientation="portrait" />
+
+        <activity
             android:name=".ui.recuperar.RecuperarContrasenaActivity"
             android:exported="false"
             android:screenOrientation="portrait"

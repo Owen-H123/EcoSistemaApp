@@ -82,6 +82,13 @@
                 android:text="@string/perfil_nuevo_trabajador" />
 
             <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_mensajes"
+                style="@style/BotonSecundario"
+                android:layout_width="match_parent"
+                android:layout_marginTop="12dp"
+                android:text="@string/perfil_mensajes" />
+
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_cerrar_sesion"
                 style="@style/BotonSecundario"
                 android:layout_width="match_parent"

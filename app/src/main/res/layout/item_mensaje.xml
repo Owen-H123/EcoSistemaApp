@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="12dp"
+    android:background="@drawable/bg_tarjeta_blanca"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <TextView
+        android:id="@+id/tv_asunto"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:fontFamily="@font/oswald_500"
+        android:letterSpacing="0.04"
+        android:textAllCaps="true"
+        android:textColor="@color/eco_texto"
+        android:textSize="28sp" />
+
+    <TextView
+        android:id="@+id/tv_remitente"
+        style="@style/TextoParrafo"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:fontFamily="@font/inter_600"
+        android:textColor="@color/eco_texto" />
+
+    <TextView
+        android:id="@+id/tv_telefono"
+        style="@style/TextoParrafo"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
+
+    <TextView
+        android:id="@+id/tv_fecha"
+        style="@style/TextoParrafo"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:fontFamily="@font/inter_500"
+        android:textColor="@color/eco_lima_oscuro" />
+
+    <TextView
+        android:id="@+id/tv_mensaje"
+        style="@style/TextoParrafo"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:textColor="@color/eco_texto" />
+</LinearLayout>

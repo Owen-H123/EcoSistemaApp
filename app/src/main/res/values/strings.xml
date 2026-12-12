@@ -103,7 +103,11 @@
     <string name="perfil_meta">Meta mensual</string>
     <string name="perfil_tarifa">Tarifa por hora</string>
     <string name="perfil_nuevo_trabajador">Nuevo trabajador</string>
+    <string name="perfil_mensajes">Mensajes recibidos</string>
     <string name="perfil_cerrar_sesion">Cerrar sesión</string>
+    <string name="mensajes_titulo">Mensajes recibidos</string>
+    <string name="mensajes_vacio">Todavía no hay mensajes</string>
+    <string name="mensajes_telefono">Teléfono: %1$s</string>
 
     <string name="trabajador_titulo">Nuevo trabajador</string>
     <string name="trabajador_nombre">Nombre completo</string>

@@ -3,8 +3,10 @@ package com.hannahlab.ecoapp.util
 import androidx.annotation.StringRes
 import com.hannahlab.ecoapp.R
 import java.time.DayOfWeek
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
@@ -51,6 +53,12 @@ object Fechas {
     }
 
     fun formatoCorto(epochDay: Long): String = LocalDate.ofEpochDay(epochDay).format(formatoCorto)
+
+    private val formatoFechaHora = DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm", LOCALE)
+
+    /** Fecha y hora local de un instante en milisegundos. */
+    fun formatoFechaHora(milisegundos: Long): String =
+        Instant.ofEpochMilli(milisegundos).atZone(ZoneId.systemDefault()).format(formatoFechaHora)
 
     @StringRes
     fun saludo(): Int {
