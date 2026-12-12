@@ -27,7 +27,7 @@ Aplicación Android nativa en **Kotlin** para **Hannah Lab**, empresa peruana de
 | Inicio | Sus horas del mes, neto estimado, avance contra su meta y sus registros (hoy, semana, mes). Puede registrar sus horas | Horas y planilla de todo el equipo, y los registros de cada persona. Puede registrar horas de cualquier trabajador |
 | Análisis | Gráfico de sus horas por semana contra la meta y horas por proyecto | Lo mismo para el equipo, con filtro por persona y horas por persona |
 | Planilla | Su cálculo de salario | Planilla de todos; puede editar la tarifa de cada trabajador (se guarda en Firestore) |
-| Perfil | Sus datos y cerrar sesión | Además, alta de nuevos trabajadores, con su cuenta y contraseña |
+| Perfil | Sus datos y cerrar sesión | Además, alta de nuevos trabajadores, con su cuenta y contraseña, y la lista de mensajes recibidos |
 
 La planilla se calcula por horas: `bruto = horas × tarifa`, menos un descuento referencial de 13 % (ONP).
 
@@ -65,7 +65,7 @@ También desde la terminal, con un emulador abierto:
 
 ## Mensajes de contacto
 
-Los mensajes del formulario se leen en Firebase: **Firestore Database → Datos → `mensajes`**. Los que envía una persona con la sesión iniciada traen su `uid`; los de quien no tiene cuenta no. Las reglas validan los campos, pero no impiden el spam: para eso haría falta Firebase App Check.
+Los mensajes del formulario los lee el administrador en la app, desde **Perfil → Mensajes recibidos**, y también en Firebase: **Firestore Database → Datos → `mensajes`**. Los que envía una persona con la sesión iniciada traen su `uid`; los de quien no tiene cuenta no. Las reglas validan los campos, pero no impiden el spam: para eso haría falta Firebase App Check.
 
 ## Cuentas
 

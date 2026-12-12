@@ -13,6 +13,7 @@ import com.hannahlab.ecoapp.R
 import com.hannahlab.ecoapp.databinding.FragmentPerfilBinding
 import com.hannahlab.ecoapp.ui.acceso.LoginActivity
 import com.hannahlab.ecoapp.ui.acceso.abrirComoInicio
+import com.hannahlab.ecoapp.ui.mensajes.MensajesActivity
 import com.hannahlab.ecoapp.ui.panel.PanelViewModel
 import com.hannahlab.ecoapp.ui.trabajador.TrabajadorFormActivity
 import com.hannahlab.ecoapp.util.Formato
@@ -32,6 +33,10 @@ class PerfilFragment : Fragment(R.layout.fragment_perfil) {
         binding.btnNuevoTrabajador.isVisible = viewModel.esAdmin
         binding.btnNuevoTrabajador.setOnClickListener {
             startActivity(Intent(requireContext(), TrabajadorFormActivity::class.java))
+        }
+        binding.btnMensajes.isVisible = viewModel.esAdmin
+        binding.btnMensajes.setOnClickListener {
+            startActivity(Intent(requireContext(), MensajesActivity::class.java))
         }
         binding.btnCerrarSesion.setOnClickListener {
             viewModel.cerrarSesion()
