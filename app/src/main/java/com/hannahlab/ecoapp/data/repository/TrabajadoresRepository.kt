@@ -7,6 +7,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.UserProfileChangeRequest
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.Source
 import com.hannahlab.ecoapp.data.auth.esperar
 import com.hannahlab.ecoapp.data.local.SeedData
@@ -25,6 +26,12 @@ class SinRespuestaException : Exception()
 
 /** Ya hay un trabajador con ese correo. */
 class FichaExistenteException : Exception()
+
+/**
+ * Fichas recibidas de Firestore. [confirmada] es verdadera cuando las confirmó el servidor
+ * y no solo la copia en caché del equipo, que puede estar incompleta.
+ */
+data class FichasRecibidas(val fichas: List<Usuario>, val confirmada: Boolean)
 
 /**
  * Ficha de cada trabajador (cargo, tarifa y meta) en Firestore: `trabajadores/{correo}`.
@@ -147,19 +154,37 @@ class TrabajadoresRepository(
     }
 
     /** Fichas en vivo. El admin recibe todo el equipo; el resto, solo la suya. */
-    fun cambios(usuario: Usuario): Flow<List<Usuario>> = callbackFlow {
+    fun cambios(usuario: Usuario): Flow<FichasRecibidas> = callbackFlow {
+        // Con MetadataChanges.INCLUDE llega también el aviso de que el servidor confirmó la lista
         val oyente = if (usuario.esAdmin) {
-            fichas.addSnapshotListener { consulta, error ->
-                if (error != null) close(error)
-                else trySend(consulta?.documents?.mapNotNull { it.aTrabajador() }.orEmpty())
+            fichas.addSnapshotListener(MetadataChanges.INCLUDE) { consulta, error ->
+                if (error != null) {
+                    close(error)
+                } else {
+                    val lista = consulta?.documents?.mapNotNull { it.aTrabajador() }.orEmpty()
+                    trySend(FichasRecibidas(lista, confirmada = consulta?.metadata?.isFromCache == false))
+                }
             }
         } else {
-            fichas.document(usuario.correo).addSnapshotListener { documento, error ->
-                if (error != null) close(error)
-                else trySend(listOfNotNull(documento?.aTrabajador()))
+            fichas.document(usuario.correo).addSnapshotListener(MetadataChanges.INCLUDE) { documento, error ->
+                if (error != null) {
+                    close(error)
+                } else {
+                    val lista = listOfNotNull(documento?.aTrabajador())
+                    trySend(FichasRecibidas(lista, confirmada = documento?.metadata?.isFromCache == false))
+                }
             }
         }
         awaitClose { oyente.remove() }
+    }
+
+    /**
+     * Quita de Room a quien ya no tiene ficha en Firestore, como un trabajador creado en una versión
+     * anterior que solo existía en este equipo. Se conserva siempre a quien tiene la sesión iniciada.
+     * Llamar solo con una lista [FichasRecibidas.confirmada] por el servidor.
+     */
+    suspend fun quitarSinFicha(fichas: List<Usuario>, conservarId: Long) {
+        usuarioDao.borrarFueraDe(conservarId, fichas.map { it.correo })
     }
 
     /** Crea o actualiza en Room la copia de una ficha. */
