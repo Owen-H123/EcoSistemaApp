@@ -62,9 +62,12 @@ class RegistrosRepository(
     suspend fun sincronizar(usuarioId: Long) {
         val usuario = usuarioDao.findById(usuarioId) ?: return
         combine(trabajadores.cambios(usuario), cambios(usuario)) { fichas, horas -> fichas to horas }
-            .collect { (fichas, horas) ->
+            .collect { (recibidas, horas) ->
                 // Las fichas van primero: cada registro necesita que exista su trabajador
-                fichas.forEach { trabajadores.guardarLocal(it) }
+                recibidas.fichas.forEach { trabajadores.guardarLocal(it) }
+                // La copia local refleja a Firebase: se quita a quien ya no tiene ficha, pero solo con
+                // la lista confirmada por el servidor, porque la caché puede estar incompleta
+                if (recibidas.confirmada) trabajadores.quitarSinFicha(recibidas.fichas, usuario.id)
                 val ids = horas.map { it.correo }.distinct()
                     .associateWith { usuarioDao.findByCorreo(it)?.id }
                 val locales = horas.mapNotNull { remoto ->

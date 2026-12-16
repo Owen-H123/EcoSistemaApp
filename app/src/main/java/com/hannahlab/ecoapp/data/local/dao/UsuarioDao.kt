@@ -29,4 +29,11 @@ interface UsuarioDao {
 
     @Update
     suspend fun update(usuario: Usuario)
+
+    /**
+     * Borra a todos los usuarios cuyo correo no esté en [correos], salvo [conservarId].
+     * Sus registros de horas se borran en cascada.
+     */
+    @Query("DELETE FROM usuario WHERE id != :conservarId AND correo NOT IN (:correos)")
+    suspend fun borrarFueraDe(conservarId: Long, correos: List<String>)
 }
